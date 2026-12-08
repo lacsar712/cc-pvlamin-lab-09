@@ -97,6 +97,34 @@ CREATE TABLE IF NOT EXISTS lamin_cert(
   created_at TEXT,
   updated_at TEXT
 );
+CREATE TABLE IF NOT EXISTS cert_ledger(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  batch_no TEXT NOT NULL,
+  el_no TEXT,
+  cert_no TEXT,
+  decision TEXT NOT NULL,
+  reason TEXT,
+  actor TEXT,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS shadow_cert(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  intent_no TEXT NOT NULL,
+  batch_no TEXT NOT NULL,
+  el_no TEXT,
+  track TEXT NOT NULL,
+  readonly INTEGER NOT NULL DEFAULT 0,
+  note TEXT,
+  actor TEXT,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS cert_counter(
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  next_no INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO cert_counter(id, next_no) VALUES (1, 1);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_lamin_cert_formal
+  ON lamin_cert(batch_no) WHERE status IN ('正式', '已签发');
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,

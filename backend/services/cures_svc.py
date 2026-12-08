@@ -74,6 +74,32 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     return item
 
 
+def prebind_cert(zone_id: int, cert_no: str, actor: str) -> dict[str, Any]:
+    """固化温区预绑签章口：EL 报废档一律拒绑。"""
+    zone = get_item(zone_id)
+    if not zone:
+        raise ValueError("记录不存在")
+    cert_no = str(cert_no or "").strip()
+    if not cert_no:
+        raise ValueError("cert_no不能为空")
+    from services import els_svc
+    scrap = els_svc.scrap_batch_map().get(str(zone.get("batch_no")))
+    if scrap:
+        raise ValueError("固化工序禁预绑签章：" + els_svc.scrap_reason(scrap))
+    note = (str(zone.get("note") or "") + f" 预绑签章:{cert_no}").strip()
+    with connect() as conn:
+        conn.execute(
+            "UPDATE cure_zone SET note=?, updated_at=? WHERE id=?",
+            (note, now_iso(), zone_id),
+        )
+        conn.commit()
+    audit("cure_zone", zone_id, "prebind", f"预绑签章 {cert_no}", actor)
+    item = get_item(zone_id)
+    if not item:
+        raise ValueError("记录不存在")
+    return item
+
+
 def search_keyword(kw: str) -> list[dict[str, Any]]:
     kw = (kw or "").strip()
     rows = list_items(500)

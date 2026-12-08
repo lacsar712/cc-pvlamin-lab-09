@@ -128,6 +128,77 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/outbound":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.outbound_refs()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.scrap_reconcile()) + (None, None, None)
+
+    if method == "POST" and path == "/api/certs/sign":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import certs_svc
+        try:
+            item = certs_svc.sign_cert(body or {}, u["username"])
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 409) + (None, None, None)
+        return json_bytes({"item": item}) + (None, None, None)
+    if method == "GET" and path == "/api/certs/ledger":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import certs_svc
+        return json_bytes({"items": certs_svc.ledger_list()}) + (None, None, None)
+    if method == "POST" and path == "/api/certs/intent":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import certs_svc
+        try:
+            out = certs_svc.record_sign_intent(body or {}, u["username"])
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(out) + (None, None, None)
+    if method == "GET" and path == "/api/certs/shadow":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import certs_svc
+        return json_bytes({"items": certs_svc.shadow_list()}) + (None, None, None)
+    if method == "GET" and path == "/api/frames/merge_queue":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import frames_svc
+        return json_bytes(frames_svc.merge_queue()) + (None, None, None)
+    if method == "POST" and path == "/api/cures/prebind":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import cures_svc
+        try:
+            item = cures_svc.prebind_cert(
+                int((body or {}).get("zone_id") or 0),
+                str((body or {}).get("cert_no") or ""),
+                u["username"],
+            )
+        except (ValueError, TypeError) as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"item": item}) + (None, None, None)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

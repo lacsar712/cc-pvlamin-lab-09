@@ -7,6 +7,19 @@
     PV.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "note"]);
     const sum = await PV.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    const ledger = await PV.get(api + "/ledger");
+    const items = ledger.items || [];
+    const box = document.getElementById("ledger-box");
+    if (box) {
+      box.innerHTML = items.length
+        ? items.map((r) => {
+            const chip = r.decision === "签发"
+              ? `<span class="chip ok">签发 ${r.cert_no || ""}</span>`
+              : `<span class="chip warn">拒签·证号零增</span>`;
+            return `<div>${chip} ${r.batch_no} · EL=${r.el_no || "-"} · ${r.reason || ""} <span class="muted">${r.actor} ${r.created_at}</span></div>`;
+          }).join("")
+        : '<span class="chip ok">台账暂无流水</span>';
+    }
   }
   function bind() {
     PV.wireChrome();
@@ -19,6 +32,18 @@
         fd.forEach((v, k) => { body[k] = v; });
         await PV.post(api, body);
         PV.flash(title + "已写入", false);
+        e.target.reset();
+        await refresh();
+      } catch (ex) { PV.flash(ex, true); }
+    };
+    document.getElementById("sign-form").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const fd = new FormData(e.target);
+        const body = {};
+        fd.forEach((v, k) => { body[k] = v; });
+        const out = await PV.post(api + "/sign", body);
+        PV.flash("点签立证 " + (out.item && out.item.cert_no ? out.item.cert_no : "成功"), false);
         e.target.reset();
         await refresh();
       } catch (ex) { PV.flash(ex, true); }

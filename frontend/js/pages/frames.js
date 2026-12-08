@@ -7,6 +7,19 @@
     PV.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "note"]);
     const sum = await PV.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    const q = await PV.get(api + "/merge_queue");
+    const items = q.items || [];
+    const box = document.getElementById("merge-box");
+    if (box) {
+      box.innerHTML = items.length
+        ? items.map((r) => {
+            const chip = r.locked
+              ? '<span class="chip warn">报废锁·不可签</span>'
+              : '<span class="chip ok">可签</span>';
+            return `<div>${chip} ${r.frame_no} · ${r.batch_no} · seal_mm=${r.seal_mm} <span class="muted">${r.lock_reason || ""}</span></div>`;
+          }).join("")
+        : '<span class="chip ok">合并队列暂无记录</span>';
+    }
   }
   function bind() {
     PV.wireChrome();

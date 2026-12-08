@@ -74,6 +74,31 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     return item
 
 
+def merge_queue() -> dict[str, Any]:
+    """边框合并队列：与隐裂报废栏、签章输出区同锁报废形态。
+
+    signable 唯一事实源为 els_svc.scrap_batch_map（账实同源），
+    报废片一律 locked=True、signable=False，不误标可签假绿。
+    """
+    from services import els_svc
+    scrap = els_svc.scrap_batch_map()
+    items = []
+    for r in list_items(200):
+        rows = scrap.get(str(r.get("batch_no")))
+        locked = bool(rows)
+        items.append({
+            **r,
+            "locked": locked,
+            "signable": not locked,
+            "lock_reason": els_svc.scrap_reason(rows) if rows else "",
+        })
+    return {
+        "title": "边框合并队列",
+        "items": items,
+        "source": "el_scrap+cert_ledger 账实同源",
+    }
+
+
 def search_keyword(kw: str) -> list[dict[str, Any]]:
     kw = (kw or "").strip()
     rows = list_items(500)

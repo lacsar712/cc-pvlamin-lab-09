@@ -31,6 +31,19 @@
       </form>
     </section>
     <section class="card">
+      <h2>点签口（正式立证）</h2>
+      <form id="sign-form" class="grid-form" data-write-only>
+        <label>batch_no<input name="batch_no" type="text" required /></label>
+        <label>power_w<input name="power_w" type="number" required /></label>
+        <button type="submit" data-write-only>点签立证</button>
+      </form>
+      <p class="muted">报废档同事务拒签；证号由台账分配，拒签零增；同组件并发点签至多一笔。</p>
+    </section>
+    <section class="card">
+      <h2>签章策略处置 · 班长台账</h2>
+      <div id="ledger-box" class="muted">加载中…</div>
+    </section>
+    <section class="card">
       <h2>工序汇总</h2>
       <pre id="summary-box" class="mono"></pre>
     </section>

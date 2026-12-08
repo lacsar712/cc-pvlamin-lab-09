@@ -7,6 +7,32 @@ from typing import Any
 from db import audit, connect, now_iso
 
 
+SCRAP_STATUS = '报废'
+
+
+def scrap_batch_map() -> dict[str, list[dict[str, Any]]]:
+    """报废档同源视图：batch_no -> 报废EL行列表（隐裂检测席唯一事实源）。"""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM el_inspect WHERE status=? ORDER BY id DESC", (SCRAP_STATUS,)
+        ).fetchall()
+    out: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        d = dict(r)
+        out.setdefault(str(d.get("batch_no")), []).append(d)
+    return out
+
+
+def scrap_reason(rows: list[dict[str, Any]]) -> str:
+    """报废缘由挂 EL 工位详情。"""
+    parts = []
+    for r in rows:
+        parts.append(
+            f"{r.get('el_no')}(dark_pct={r.get('dark_pct')}, note={r.get('note') or '-'})"
+        )
+    return "EL报废档禁立新签: " + "; ".join(parts)
+
+
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM el_inspect ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
@@ -61,6 +87,8 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    if str(old.get("status")) == SCRAP_STATUS and status != SCRAP_STATUS:
+        raise ValueError("报废档不可翻新")
     with connect() as conn:
         conn.execute(
             "UPDATE el_inspect SET status=?, updated_at=? WHERE id=?",

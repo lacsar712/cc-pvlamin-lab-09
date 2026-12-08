@@ -4,7 +4,17 @@
   const title = "EL检测";
   async function refresh() {
     const rows = await PV.get(api);
-    PV.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "note"]);
+    const items = rows.items || [];
+    PV.renderTable(document.getElementById("data-table"), items, ["id", "status", "note"]);
+    const scrap = items.filter((r) => r.status === "报废");
+    const box = document.getElementById("scrap-box");
+    if (box) {
+      box.innerHTML = scrap.length
+        ? scrap.map((r) =>
+            `<div><span class="chip warn">报废锁·禁立新签</span> ${r.el_no} · ${r.batch_no} · dark_pct=${r.dark_pct} · ${r.note || ""} <span class="muted">报废档不被翻新</span></div>`
+          ).join("")
+        : '<span class="chip ok">当前无报废档</span>';
+    }
     const sum = await PV.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
   }
